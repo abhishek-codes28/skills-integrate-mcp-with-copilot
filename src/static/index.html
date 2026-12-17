@@ -10,6 +10,28 @@
     <header>
       <h1>Mergington High School</h1>
       <h2>Extracurricular Activities</h2>
+      <div class="admin-controls">
+        <button type="button" id="login-toggle">Teacher Login</button>
+        <button type="button" id="logout-button" class="hidden">Log Out</button>
+        <form id="login-form" class="hidden">
+          <div class="form-group">
+            <label for="admin-username">Username:</label>
+            <input id="admin-username" name="username" autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label for="admin-password">Password:</label>
+            <input
+              id="admin-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <button type="submit">Log In</button>
+        </form>
+        <p id="auth-message" class="hidden" role="status"></p>
+      </div>
     </header>
 
     <main>
@@ -23,7 +45,8 @@
 
       <section id="signup-container">
         <h3>Sign Up for an Activity</h3>
-        <form id="signup-form">
+        <p id="admin-required">Teacher login is required to manage registrations.</p>
+        <form id="signup-form" class="hidden">
           <div class="form-group">
             <label for="email">Student Email:</label>
             <input type="email" id="email" required placeholder="your-email@mergington.edu" />

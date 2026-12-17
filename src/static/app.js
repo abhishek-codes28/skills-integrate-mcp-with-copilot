@@ -3,6 +3,40 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const adminRequired = document.getElementById("admin-required");
+  const loginToggle = document.getElementById("login-toggle");
+  const loginForm = document.getElementById("login-form");
+  const logoutButton = document.getElementById("logout-button");
+  const authMessage = document.getElementById("auth-message");
+  let isAdmin = false;
+
+  function setAdminState(authenticated) {
+    isAdmin = authenticated;
+    loginToggle.classList.toggle("hidden", authenticated);
+    logoutButton.classList.toggle("hidden", !authenticated);
+    signupForm.classList.toggle("hidden", !authenticated);
+    adminRequired.classList.toggle("hidden", authenticated);
+  }
+
+  function showAuthMessage(text, kind) {
+    authMessage.textContent = text;
+    authMessage.className = kind;
+  }
+
+  async function checkAdminStatus() {
+    try {
+      const response = await fetch("/auth/me");
+      if (!response.ok) {
+        throw new Error("Unable to check administrator login status");
+      }
+      const result = await response.json();
+      setAdminState(result.authenticated);
+    } catch (error) {
+      setAdminState(false);
+      showAuthMessage("Could not check teacher login status.", "error");
+      console.error("Error checking administrator status:", error);
+    }
+  }
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -12,6 +46,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Clear loading message
       activitiesList.innerHTML = "";
+      activitySelect.innerHTML =
+        '<option value="">-- Select an activity --</option>';
 
       // Populate activities list
       Object.entries(activities).forEach(([name, details]) => {
@@ -30,7 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ${details.participants
                   .map(
                     (email) =>
-                      `<li><span class="participant-email">${email}</span><button class="delete-btn" data-activity="${name}" data-email="${email}">❌</button></li>`
+                      `<li><span class="participant-email">${email}</span>${isAdmin ? `<button class="delete-btn" data-activity="${name}" data-email="${email}">Remove</button>` : ""}</li>`
                   )
                   .join("")}
               </ul>
@@ -56,7 +92,7 @@ document.addEventListener("DOMContentLoaded", () => {
         activitySelect.appendChild(option);
       });
 
-      // Add event listeners to delete buttons
+      // Add event listeners to administrator-only remove buttons
       document.querySelectorAll(".delete-btn").forEach((button) => {
         button.addEventListener("click", handleUnregister);
       });
@@ -155,6 +191,59 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  loginToggle.addEventListener("click", () => {
+    loginForm.classList.toggle("hidden");
+  });
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(loginForm);
+
+    try {
+      const response = await fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: formData.get("username"),
+          password: formData.get("password"),
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        showAuthMessage(result.detail || "Unable to log in.", "error");
+        return;
+      }
+
+      setAdminState(true);
+      loginForm.reset();
+      loginForm.classList.add("hidden");
+      showAuthMessage(result.message, "success");
+      fetchActivities();
+    } catch (error) {
+      showAuthMessage("Failed to log in. Please try again.", "error");
+      console.error("Error logging in:", error);
+    }
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    try {
+      const response = await fetch("/auth/logout", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) {
+        showAuthMessage(result.detail || "Unable to log out.", "error");
+        return;
+      }
+
+      setAdminState(false);
+      showAuthMessage(result.message, "success");
+      fetchActivities();
+    } catch (error) {
+      showAuthMessage("Failed to log out. Please try again.", "error");
+      console.error("Error logging out:", error);
+    }
+  });
+
   // Initialize app
-  fetchActivities();
+  checkAdminStatus().then(fetchActivities);
 });
