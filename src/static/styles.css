@@ -28,6 +28,22 @@ header h1 {
   margin-bottom: 10px;
 }
 
+.admin-controls {
+  margin: 16px auto 0;
+  max-width: 350px;
+}
+
+.admin-controls #login-form {
+  margin-top: 16px;
+  text-align: left;
+}
+
+.admin-controls #auth-message {
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 4px;
+}
+
 main {
   display: flex;
   flex-wrap: wrap;
